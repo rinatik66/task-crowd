@@ -1,0 +1,439 @@
+{% extends "base.html" %}
+
+{% block title %}Статистика и отчеты - Task Crowd{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Статистика и отчеты</h3>
+            </div>
+            <div class="card-body">
+                <ul class="nav nav-tabs" id="reportsTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overview" type="button" role="tab">
+                            <i class="fas fa-chart-pie me-2"></i>Обзор
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="tasks-tab" data-bs-toggle="tab" data-bs-target="#tasks" type="button" role="tab">
+                            <i class="fas fa-tasks me-2"></i>Задачи
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="users-tab" data-bs-toggle="tab" data-bs-target="#users" type="button" role="tab">
+                            <i class="fas fa-users me-2"></i>Пользователи
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="moderation-tab" data-bs-toggle="tab" data-bs-target="#moderation" type="button" role="tab">
+                            <i class="fas fa-shield-alt me-2"></i>Модерация
+                        </button>
+                    </li>
+                </ul>
+                
+                <div class="tab-content mt-3" id="reportsTabsContent">
+                    <!-- Обзор -->
+                    <div class="tab-pane fade show active" id="overview" role="tabpanel">
+                        <div class="row">
+                            <div class="col-md-3">
+                                <div class="card bg-primary text-white mb-3">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Всего задач</h5>
+                                        <p class="card-text display-6">{{ stats.total_tasks }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card bg-success text-white mb-3">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Завершено</h5>
+                                        <p class="card-text display-6">{{ stats.completed_tasks }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card bg-warning text-white mb-3">
+                                    <div class="card-body">
+                                        <h5 class="card-title">В работе</h5>
+                                        <p class="card-text display-6">{{ stats.in_progress_tasks }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card bg-danger text-white mb-3">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Отменено</h5>
+                                        <p class="card-text display-6">{{ stats.cancelled_tasks }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card mb-3">
+                                    <div class="card-header">
+                                        <h5 class="card-title">Распределение по категориям</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <canvas id="categoriesChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card mb-3">
+                                    <div class="card-header">
+                                        <h5 class="card-title">Статистика по статусам</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <canvas id="statusChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Задачи -->
+                    <div class="tab-pane fade" id="tasks" role="tabpanel">
+                        <div class="row mb-3">
+                            <div class="col-md-12">
+                                <form method="GET" class="row g-3">
+                                    <div class="col-md-3">
+                                        <label for="date_from" class="form-label">Дата от</label>
+                                        <input type="date" class="form-control" id="date_from" name="date_from" 
+                                               value="{{ request.args.get('date_from', '') }}">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label for="date_to" class="form-label">Дата до</label>
+                                        <input type="date" class="form-control" id="date_to" name="date_to" 
+                                               value="{{ request.args.get('date_to', '') }}">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label for="category" class="form-label">Категория</label>
+                                        <select class="form-select" id="category" name="category">
+                                            <option value="">Все</option>
+                                            {% for category in categories %}
+                                            <option value="{{ category.id }}" {% if request.args.get('category')|int == category.id %}selected{% endif %}>
+                                                {{ category.name }}
+                                            </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label">&nbsp;</label>
+                                        <button type="submit" class="btn btn-primary d-block">
+                                            <i class="fas fa-filter me-2"></i>Применить
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                        
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Название</th>
+                                        <th>Категория</th>
+                                        <th>Статус</th>
+                                        <th>Цена</th>
+                                        <th>Создано</th>
+                                        <th>Завершено</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for task in tasks %}
+                                    <tr>
+                                        <td>{{ task.id }}</td>
+                                        <td>
+                                            <a href="{{ url_for('main.task_detail', task_id=task.id) }}">
+                                                {{ task.title }}
+                                            </a>
+                                        </td>
+                                        <td>{{ task.category.name }}</td>
+                                        <td>
+                                            <span class="badge bg-{{ task.status_color }}">
+                                                {{ task.status_text }}
+                                            </span>
+                                        </td>
+                                        <td>{{ task.price }} ₽</td>
+                                        <td>{{ task.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                                        <td>
+                                            {% if task.completed_at %}
+                                                {{ task.completed_at.strftime('%d.%m.%Y %H:%M') }}
+                                            {% else %}
+                                                -
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        {% if pagination %}
+                        <nav aria-label="Навигация по страницам">
+                            <ul class="pagination justify-content-center">
+                                {% if pagination.has_prev %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('main.reports', page=pagination.prev_num, **request.args) }}">
+                                        <i class="fas fa-chevron-left"></i>
+                                    </a>
+                                </li>
+                                {% endif %}
+                                
+                                {% for page in pagination.iter_pages() %}
+                                    {% if page %}
+                                        <li class="page-item {% if page == pagination.page %}active{% endif %}">
+                                            <a class="page-link" href="{{ url_for('main.reports', page=page, **request.args) }}">{{ page }}</a>
+                                        </li>
+                                    {% else %}
+                                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                                    {% endif %}
+                                {% endfor %}
+                                
+                                {% if pagination.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('main.reports', page=pagination.next_num, **request.args) }}">
+                                        <i class="fas fa-chevron-right"></i>
+                                    </a>
+                                </li>
+                                {% endif %}
+                            </ul>
+                        </nav>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Пользователи -->
+                    <div class="tab-pane fade" id="users" role="tabpanel">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card mb-3">
+                                    <div class="card-header">
+                                        <h5 class="card-title">Активность пользователей</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <canvas id="usersActivityChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card mb-3">
+                                    <div class="card-header">
+                                        <h5 class="card-title">Топ исполнителей</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="list-group">
+                                            {% for worker in top_workers %}
+                                            <div class="list-group-item">
+                                                <div class="d-flex w-100 justify-content-between">
+                                                    <h6 class="mb-1">{{ worker.email }}</h6>
+                                                    <span class="badge bg-success">{{ worker.completed_tasks }} задач</span>
+                                                </div>
+                                                <small class="text-muted">
+                                                    Средняя оценка: {{ worker.avg_rating|round(1) }}
+                                                </small>
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Модерация -->
+                    <div class="tab-pane fade" id="moderation" role="tabpanel">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card mb-3">
+                                    <div class="card-header">
+                                        <h5 class="card-title">Статистика модерации</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <canvas id="moderationChart"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card mb-3">
+                                    <div class="card-header">
+                                        <h5 class="card-title">Жалобы</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="list-group">
+                                            {% for report in recent_reports %}
+                                            <div class="list-group-item">
+                                                <div class="d-flex w-100 justify-content-between">
+                                                    <h6 class="mb-1">
+                                                        <a href="{{ url_for('main.task_detail', task_id=report.task.id) }}">
+                                                            {{ report.task.title }}
+                                                        </a>
+                                                    </h6>
+                                                    <small class="text-muted">
+                                                        {{ report.created_at.strftime('%d.%m.%Y %H:%M') }}
+                                                    </small>
+                                                </div>
+                                                <p class="mb-1">{{ report.reason }}</p>
+                                                <small class="text-muted">
+                                                    От: {{ report.user.email }}
+                                                </small>
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Сохранение выбранной вкладки в URL
+    const reportsTabs = document.getElementById('reportsTabs');
+    const urlParams = new URLSearchParams(window.location.search);
+    const activeTab = urlParams.get('tab');
+    
+    if (activeTab) {
+        const tab = document.querySelector(`[data-bs-target="#${activeTab}"]`);
+        if (tab) {
+            const tabInstance = new bootstrap.Tab(tab);
+            tabInstance.show();
+        }
+    }
+    
+    reportsTabs.addEventListener('click', function(e) {
+        if (e.target.matches('.nav-link')) {
+            const tabId = e.target.getAttribute('data-bs-target').substring(1);
+            const url = new URL(window.location);
+            url.searchParams.set('tab', tabId);
+            window.history.pushState({}, '', url);
+        }
+    });
+    
+    // График распределения по категориям
+    const categoriesCtx = document.getElementById('categoriesChart').getContext('2d');
+    new Chart(categoriesCtx, {
+        type: 'pie',
+        data: {
+            labels: {{ stats.categories|map(attribute='name')|list|tojson }},
+            datasets: [{
+                data: {{ stats.categories|map(attribute='count')|list|tojson }},
+                backgroundColor: [
+                    '#007bff', '#28a745', '#ffc107', '#dc3545', '#17a2b8',
+                    '#6c757d', '#20c997', '#fd7e14', '#6610f2', '#e83e8c'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'right'
+                }
+            }
+        }
+    });
+    
+    // График статистики по статусам
+    const statusCtx = document.getElementById('statusChart').getContext('2d');
+    new Chart(statusCtx, {
+        type: 'bar',
+        data: {
+            labels: ['Открытые', 'В работе', 'Завершённые', 'Отменённые'],
+            datasets: [{
+                label: 'Количество задач',
+                data: [
+                    {{ stats.open_tasks }},
+                    {{ stats.in_progress_tasks }},
+                    {{ stats.completed_tasks }},
+                    {{ stats.cancelled_tasks }}
+                ],
+                backgroundColor: [
+                    '#17a2b8',
+                    '#ffc107',
+                    '#28a745',
+                    '#dc3545'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+    
+    // График активности пользователей
+    const usersActivityCtx = document.getElementById('usersActivityChart').getContext('2d');
+    new Chart(usersActivityCtx, {
+        type: 'line',
+        data: {
+            labels: {{ stats.user_activity|map(attribute='date')|list|tojson }},
+            datasets: [{
+                label: 'Новые пользователи',
+                data: {{ stats.user_activity|map(attribute='new_users')|list|tojson }},
+                borderColor: '#007bff',
+                tension: 0.1
+            }, {
+                label: 'Активные пользователи',
+                data: {{ stats.user_activity|map(attribute='active_users')|list|tojson }},
+                borderColor: '#28a745',
+                tension: 0.1
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+    
+    // График статистики модерации
+    const moderationCtx = document.getElementById('moderationChart').getContext('2d');
+    new Chart(moderationCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Одобрено', 'Отклонено', 'Ожидает'],
+            datasets: [{
+                data: [
+                    {{ stats.approved_tasks }},
+                    {{ stats.rejected_tasks }},
+                    {{ stats.pending_tasks }}
+                ],
+                backgroundColor: [
+                    '#28a745',
+                    '#dc3545',
+                    '#ffc107'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'right'
+                }
+            }
+        }
+    });
+});
+</script>
+{% endblock %} 

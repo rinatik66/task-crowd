@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Отправка задания - {{ task.title }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h1 class="h4 mb-0">Отправка задания</h1>
+                </div>
+                <div class="card-body">
+                    <h5 class="card-title">{{ task.title }}</h5>
+                    <p class="card-text">{{ task.description }}</p>
+                    
+                    <form method="POST" class="mt-4">
+                        <div class="mb-3">
+                            <label for="content" class="form-label">Результат выполнения</label>
+                            <textarea class="form-control" id="content" name="content" rows="10" required></textarea>
+                            <div class="form-text">
+                                Опишите подробно, как вы выполнили задание. При необходимости прикрепите ссылки на файлы или другие материалы.
+                            </div>
+                        </div>
+                        
+                        <div class="alert alert-info">
+                            <h6 class="alert-heading">Перед отправкой проверьте:</h6>
+                            <ul class="mb-0">
+                                <li>Задание выполнено полностью и соответствует требованиям</li>
+                                <li>Результат оформлен аккуратно и понятно</li>
+                                <li>Все необходимые файлы и материалы прикреплены</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check2"></i> Отправить на проверку
+                            </button>
+                            <a href="{{ url_for('worker.task_details', task_id=task.id) }}" class="btn btn-secondary">
+                                <i class="bi bi-arrow-left"></i> Вернуться к заданию
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

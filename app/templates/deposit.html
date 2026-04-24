@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+
+{% block title %}Пополнение баланса - Task Crowd{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Пополнение баланса</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('main.deposit') }}" id="depositForm">
+                    <div class="mb-4">
+                        <label for="amount" class="form-label">Сумма пополнения</label>
+                        <div class="input-group">
+                            <input type="number" class="form-control" id="amount" name="amount" 
+                                   min="100" step="100" value="1000" required>
+                            <span class="input-group-text">₽</span>
+                        </div>
+                        <div class="form-text">Минимальная сумма: 100 ₽</div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label class="form-label">Способ оплаты</label>
+                        <div class="list-group">
+                            <label class="list-group-item">
+                                <input class="form-check-input me-2" type="radio" name="payment_method" 
+                                       value="card" checked>
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-credit-card fa-2x text-primary me-3"></i>
+                                    <div>
+                                        <h6 class="mb-1">Банковская карта</h6>
+                                        <small class="text-muted">Visa, Mastercard, МИР</small>
+                                    </div>
+                                </div>
+                            </label>
+                            
+                            <label class="list-group-item">
+                                <input class="form-check-input me-2" type="radio" name="payment_method" 
+                                       value="yoomoney">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-wallet fa-2x text-success me-3"></i>
+                                    <div>
+                                        <h6 class="mb-1">ЮMoney</h6>
+                                        <small class="text-muted">Быстрое пополнение через ЮMoney</small>
+                                    </div>
+                                </div>
+                            </label>
+                            
+                            <label class="list-group-item">
+                                <input class="form-check-input me-2" type="radio" name="payment_method" 
+                                       value="qiwi">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-mobile-alt fa-2x text-warning me-3"></i>
+                                    <div>
+                                        <h6 class="mb-1">QIWI</h6>
+                                        <small class="text-muted">Пополнение через QIWI-кошелёк</small>
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        После нажатия кнопки "Пополнить" вы будете перенаправлены на страницу оплаты выбранного платёжного сервиса.
+                    </div>
+                    
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-plus-circle me-2"></i>Пополнить баланс
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Часто задаваемые вопросы</h5>
+            </div>
+            <div class="card-body">
+                <div class="accordion" id="faqAccordion">
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button" type="button" data-bs-toggle="collapse" 
+                                    data-bs-target="#faq1">
+                                Сколько времени занимает зачисление средств?
+                            </button>
+                        </h2>
+                        <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body">
+                                Средства зачисляются на ваш баланс мгновенно после успешной оплаты. В редких случаях это может занять до 5 минут.
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" 
+                                    data-bs-target="#faq2">
+                                Можно ли вернуть средства?
+                            </button>
+                        </h2>
+                        <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body">
+                                Средства, зачисленные на баланс, возврату не подлежат. Вы можете использовать их для оплаты услуг на платформе.
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" 
+                                    data-bs-target="#faq3">
+                                Есть ли комиссия при пополнении?
+                            </button>
+                        </h2>
+                        <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body">
+                                Комиссия зависит от выбранного способа оплаты. При оплате банковской картой комиссия составляет 2%, при оплате через ЮMoney и QIWI - 1%.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('depositForm');
+    const amountInput = document.getElementById('amount');
+    
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const amount = parseFloat(amountInput.value);
+        if (amount < 100) {
+            alert('Минимальная сумма пополнения - 100 ₽');
+            return;
+        }
+        
+        const paymentMethod = document.querySelector('input[name="payment_method"]:checked').value;
+        
+        // Отправляем запрос на API
+        fetch('/api/deposit', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({
+                amount: amount,
+                payment_method: paymentMethod
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.payment_url) {
+                window.location.href = data.payment_url;
+            } else {
+                alert('Ошибка при создании заявки на пополнение');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Произошла ошибка при отправке запроса');
+        });
+    });
+});
+</script>
+{% endblock %} 

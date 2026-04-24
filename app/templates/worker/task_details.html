@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}{{ task.title }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8">
+            <!-- Основная информация -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h1 class="h4 mb-0">{{ task.title }}</h1>
+                </div>
+                <div class="card-body">
+                    <p class="card-text">{{ task.description }}</p>
+                    
+                    <ul class="list-group list-group-flush mb-3">
+                        <li class="list-group-item">
+                            <strong>Категория:</strong> {{ task.category }}
+                        </li>
+                        <li class="list-group-item">
+                            <strong>Цена:</strong> {{ task.price }} ₽
+                        </li>
+                        <li class="list-group-item">
+                            <strong>Срок выполнения:</strong> {{ task.deadline.strftime('%d.%m.%Y') }}
+                        </li>
+                        <li class="list-group-item">
+                            <strong>Статус:</strong>
+                            {% if task.status == 'pending' %}
+                            <span class="badge bg-warning">Ожидает исполнителя</span>
+                            {% elif task.status == 'in_progress' %}
+                            <span class="badge bg-primary">В работе</span>
+                            {% elif task.status == 'review' %}
+                            <span class="badge bg-info">На проверке</span>
+                            {% elif task.status == 'completed' %}
+                            <span class="badge bg-success">Выполнено</span>
+                            {% elif task.status == 'rejected' %}
+                            <span class="badge bg-danger">Отклонено</span>
+                            {% endif %}
+                        </li>
+                        <li class="list-group-item">
+                            <strong>Дата создания:</strong> {{ task.created_at.strftime('%d.%m.%Y %H:%M') }}
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- Действия -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    {% if task.status == 'pending' %}
+                    <a href="{{ url_for('worker.take_task', task_id=task.id) }}" class="btn btn-success">
+                        <i class="bi bi-check2"></i> Взять в работу
+                    </a>
+                    {% elif task.status == 'in_progress' and task.worker_id == current_user.id %}
+                    <a href="{{ url_for('worker.submit_task', task_id=task.id) }}" class="btn btn-primary">
+                        <i class="bi bi-check2"></i> Отправить на проверку
+                    </a>
+                    <a href="{{ url_for('worker.cancel_task', task_id=task.id) }}" class="btn btn-danger" onclick="return confirm('Вы уверены, что хотите отказаться от задания?')">
+                        <i class="bi bi-x"></i> Отказаться от задания
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <!-- Информация о заказчике -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Заказчик</h5>
+                </div>
+                <div class="card-body">
+                    <p class="mb-1"><strong>Email:</strong> {{ task.creator.email }}</p>
+                    <p class="mb-0"><strong>Рейтинг:</strong> {{ task.creator.rating }}</p>
+                </div>
+            </div>
+            
+            <!-- История заданий -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">История заданий</h5>
+                </div>
+                <div class="card-body">
+                    {% if task.submissions %}
+                    <div class="list-group">
+                        {% for submission in task.submissions %}
+                        <div class="list-group-item">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">Отправка #{{ submission.id }}</h6>
+                                <small>{{ submission.submitted_at.strftime('%d.%m.%Y %H:%M') }}</small>
+                            </div>
+                            <p class="mb-1">{{ submission.content }}</p>
+                            <small>
+                                {% if submission.status == 'pending' %}
+                                <span class="badge bg-warning">На проверке</span>
+                                {% elif submission.status == 'approved' %}
+                                <span class="badge bg-success">Принято</span>
+                                {% elif submission.status == 'rejected' %}
+                                <span class="badge bg-danger">Отклонено</span>
+                                {% endif %}
+                            </small>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="mb-0">Нет истории отправок</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

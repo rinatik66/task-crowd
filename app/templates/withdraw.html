@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+
+{% block title %}Вывод средств - Task Crowd{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Вывод средств</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-primary mb-4">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-wallet fa-2x me-3"></i>
+                        <div>
+                            <h6 class="mb-1">Доступный баланс</h6>
+                            <h4 class="mb-0">{{ current_user.balance|round(2) }} ₽</h4>
+                        </div>
+                    </div>
+                </div>
+                
+                <form method="POST" action="{{ url_for('main.withdraw') }}" id="withdrawForm">
+                    <div class="mb-4">
+                        <label for="amount" class="form-label">Сумма вывода</label>
+                        <div class="input-group">
+                            <input type="number" class="form-control" id="amount" name="amount" 
+                                   min="100" step="100" value="1000" required>
+                            <span class="input-group-text">₽</span>
+                        </div>
+                        <div class="form-text">Минимальная сумма: 100 ₽</div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label class="form-label">Способ вывода</label>
+                        <div class="list-group">
+                            <label class="list-group-item">
+                                <input class="form-check-input me-2" type="radio" name="withdrawal_method" 
+                                       value="card" checked>
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-credit-card fa-2x text-primary me-3"></i>
+                                    <div>
+                                        <h6 class="mb-1">Банковская карта</h6>
+                                        <small class="text-muted">Visa, Mastercard, МИР</small>
+                                    </div>
+                                </div>
+                            </label>
+                            
+                            <label class="list-group-item">
+                                <input class="form-check-input me-2" type="radio" name="withdrawal_method" 
+                                       value="yoomoney">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-wallet fa-2x text-success me-3"></i>
+                                    <div>
+                                        <h6 class="mb-1">ЮMoney</h6>
+                                        <small class="text-muted">Вывод на кошелёк ЮMoney</small>
+                                    </div>
+                                </div>
+                            </label>
+                            
+                            <label class="list-group-item">
+                                <input class="form-check-input me-2" type="radio" name="withdrawal_method" 
+                                       value="qiwi">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-mobile-alt fa-2x text-warning me-3"></i>
+                                    <div>
+                                        <h6 class="mb-1">QIWI</h6>
+                                        <small class="text-muted">Вывод на QIWI-кошелёк</small>
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="account" class="form-label">Номер счёта/кошелька</label>
+                        <input type="text" class="form-control" id="account" name="account" required>
+                        <div class="form-text">Укажите номер карты или кошелька для вывода средств</div>
+                    </div>
+                    
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Обработка заявки на вывод средств может занять до 3 рабочих дней. 
+                        При возникновении вопросов обратитесь в службу поддержки.
+                    </div>
+                    
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-money-bill-wave me-2"></i>Вывести средства
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Часто задаваемые вопросы</h5>
+            </div>
+            <div class="card-body">
+                <div class="accordion" id="faqAccordion">
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button" type="button" data-bs-toggle="collapse" 
+                                    data-bs-target="#faq1">
+                                Сколько времени занимает вывод средств?
+                            </button>
+                        </h2>
+                        <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body">
+                                Обработка заявки на вывод средств занимает до 3 рабочих дней. Сроки зачисления зависят от выбранного способа вывода.
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" 
+                                    data-bs-target="#faq2">
+                                Есть ли комиссия при выводе?
+                            </button>
+                        </h2>
+                        <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body">
+                                Комиссия зависит от выбранного способа вывода. При выводе на банковскую карту комиссия составляет 2%, при выводе на ЮMoney и QIWI - 1%.
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" 
+                                    data-bs-target="#faq3">
+                                Можно ли отменить заявку на вывод?
+                            </button>
+                        </h2>
+                        <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                            <div class="accordion-body">
+                                Заявку можно отменить только в течение 1 часа после её создания, если она ещё не обрабатывается. Для отмены обратитесь в службу поддержки.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('withdrawForm');
+    const amountInput = document.getElementById('amount');
+    const userBalance = {{ current_user.balance }};
+    
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const amount = parseFloat(amountInput.value);
+        if (amount < 100) {
+            alert('Минимальная сумма вывода - 100 ₽');
+            return;
+        }
+        if (amount > userBalance) {
+            alert('Недостаточно средств на балансе');
+            return;
+        }
+        
+        const withdrawalMethod = document.querySelector('input[name="withdrawal_method"]:checked').value;
+        const account = document.getElementById('account').value;
+        
+        // Отправляем запрос на API
+        fetch('/api/withdraw', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({
+                amount: amount,
+                withdrawal_method: withdrawalMethod,
+                account: account
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.id) {
+                window.location.href = '/withdrawal_requests';
+            } else {
+                alert('Ошибка при создании заявки на вывод');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Произошла ошибка при отправке запроса');
+        });
+    });
+});
+</script>
+{% endblock %} 

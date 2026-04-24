@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+
+{% block title %}{{ task.title }} - Task Crowd{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h3 class="card-title mb-0">{{ task.title }}</h3>
+                <span class="badge bg-{{ task.status_color }}">{{ task.status_text }}</span>
+            </div>
+            <div class="card-body">
+                <div class="mb-4">
+                    <h5>Описание задачи</h5>
+                    <p class="card-text">{{ task.description }}</p>
+                </div>
+                
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h5>Детали задачи</h5>
+                        <ul class="list-unstyled">
+                            <li class="mb-2">
+                                <i class="fas fa-tag me-2 text-secondary"></i>
+                                <strong>Категория:</strong> {{ task.category.name }}
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-ruble-sign me-2 text-info"></i>
+                                <strong>Цена:</strong> {{ task.price }} ₽
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-calendar-alt me-2 text-warning"></i>
+                                <strong>Срок выполнения:</strong> {{ task.deadline.strftime('%d.%m.%Y') }}
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-user me-2 text-primary"></i>
+                                <strong>Заказчик:</strong> {{ task.user.email }}
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-clock me-2 text-muted"></i>
+                                <strong>Создано:</strong> {{ task.created_at.strftime('%d.%m.%Y %H:%M') }}
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <h5>Прикрепленные файлы</h5>
+                        {% if task.attachments %}
+                            <div class="list-group">
+                                {% for attachment in task.attachments %}
+                                <a href="{{ url_for('main.download_attachment', attachment_id=attachment.id) }}" 
+                                   class="list-group-item list-group-item-action">
+                                    <i class="fas fa-paperclip me-2"></i>{{ attachment.filename }}
+                                    <span class="badge bg-secondary float-end">{{ attachment.size|filesizeformat }}</span>
+                                </a>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <p class="text-muted">Нет прикрепленных файлов</p>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                {% if current_user.is_authenticated %}
+                    {% if current_user.role == 'worker' and task.status == 'open' %}
+                    <div class="d-grid gap-2">
+                        <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#applyModal">
+                            <i class="fas fa-handshake me-2"></i>Откликнуться на задачу
+                        </button>
+                    </div>
+                    {% elif current_user.role == 'customer' and task.user_id == current_user.id %}
+                    <div class="d-grid gap-2">
+                        {% if task.status == 'open' %}
+                        <a href="{{ url_for('main.edit_task', task_id=task.id) }}" class="btn btn-primary">
+                            <i class="fas fa-edit me-2"></i>Редактировать задачу
+                        </a>
+                        <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#cancelModal">
+                            <i class="fas fa-times me-2"></i>Отменить задачу
+                        </button>
+                        {% elif task.status == 'in_progress' %}
+                        <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#completeModal">
+                            <i class="fas fa-check me-2"></i>Завершить задачу
+                        </button>
+                        {% endif %}
+                    </div>
+                    {% elif current_user.role == 'moderator' and task.require_moderation %}
+                    <div class="d-grid gap-2">
+                        <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#approveModal">
+                            <i class="fas fa-check me-2"></i>Одобрить задачу
+                        </button>
+                        <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#rejectModal">
+                            <i class="fas fa-times me-2"></i>Отклонить задачу
+                        </button>
+                    </div>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+        
+        {% if task.status == 'in_progress' %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Исполнитель</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-user-circle fa-3x text-primary"></i>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <h6 class="mb-1">{{ task.worker.email }}</h6>
+                        <p class="mb-0 text-muted">Назначен: {{ task.assigned_at.strftime('%d.%m.%Y %H:%M') }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">История изменений</h5>
+            </div>
+            <div class="card-body">
+                <div class="timeline">
+                    {% for event in task.history %}
+                    <div class="timeline-item">
+                        <div class="timeline-marker"></div>
+                        <div class="timeline-content">
+                            <h6 class="mb-1">{{ event.title }}</h6>
+                            <p class="mb-0 text-muted small">{{ event.created_at.strftime('%d.%m.%Y %H:%M') }}</p>
+                            {% if event.description %}
+                            <p class="mb-0 small">{{ event.description }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальные окна -->
+{% if current_user.is_authenticated %}
+    {% if current_user.role == 'worker' and task.status == 'open' %}
+    <!-- Модальное окно отклика на задачу -->
+    <div class="modal fade" id="applyModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Отклик на задачу</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="POST" action="{{ url_for('main.apply_task', task_id=task.id) }}">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="message" class="form-label">Сообщение заказчику</label>
+                            <textarea class="form-control" id="message" name="message" rows="3" required></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                        <button type="submit" class="btn btn-success">Отправить отклик</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+{% endif %}
+{% endblock %}
+
+{% block styles %}
+<style>
+.timeline {
+    position: relative;
+    padding-left: 1.5rem;
+}
+
+.timeline-item {
+    position: relative;
+    padding-bottom: 1rem;
+}
+
+.timeline-item:last-child {
+    padding-bottom: 0;
+}
+
+.timeline-marker {
+    position: absolute;
+    left: -0.5rem;
+    top: 0;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background-color: #6c757d;
+}
+
+.timeline-content {
+    padding-left: 1rem;
+}
+</style>
+{% endblock %} 

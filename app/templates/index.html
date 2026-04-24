@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}Главная{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8 offset-md-2 text-center">
+            <h1 class="display-4 mb-4">Добро пожаловать в Task Crowd</h1>
+            <p class="lead mb-4">Платформа для эффективного взаимодействия заказчиков и исполнителей</p>
+            
+            {% if not current_user.is_authenticated %}
+            <div class="d-grid gap-2 d-sm-flex justify-content-sm-center mb-5">
+                <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg px-4 me-sm-3">Регистрация</a>
+                <a href="{{ url_for('auth.login') }}" class="btn btn-outline-primary btn-lg px-4">Войти</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="row mt-5">
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="bi bi-person-plus display-4 text-primary mb-3"></i>
+                    <h3 class="card-title">Для заказчиков</h3>
+                    <p class="card-text">Создавайте задания и находите исполнителей для их выполнения. Контролируйте процесс и получайте результаты.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="bi bi-briefcase display-4 text-primary mb-3"></i>
+                    <h3 class="card-title">Для исполнителей</h3>
+                    <p class="card-text">Выбирайте интересные задания, выполняйте их качественно и зарабатывайте. Развивайте свой рейтинг.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="bi bi-shield-check display-4 text-primary mb-3"></i>
+                    <h3 class="card-title">Безопасность</h3>
+                    <p class="card-text">Гарантируем безопасность платежей и справедливое разрешение споров. Ваши интересы под защитой.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row mt-5">
+        <div class="col-md-8 offset-md-2">
+            <h2 class="text-center mb-4">Как это работает</h2>
+            <div class="timeline">
+                <div class="timeline-item">
+                    <div class="timeline-badge bg-primary">1</div>
+                    <div class="timeline-content">
+                        <h4>Создание задания</h4>
+                        <p>Заказчик создает задание, указывает требования и устанавливает бюджет</p>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-badge bg-primary">2</div>
+                    <div class="timeline-content">
+                        <h4>Выбор исполнителя</h4>
+                        <p>Исполнители просматривают доступные задания и берут их в работу</p>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-badge bg-primary">3</div>
+                    <div class="timeline-content">
+                        <h4>Выполнение работы</h4>
+                        <p>Исполнитель выполняет задание в соответствии с требованиями</p>
+                    </div>
+                </div>
+                <div class="timeline-item">
+                    <div class="timeline-badge bg-primary">4</div>
+                    <div class="timeline-content">
+                        <h4>Проверка и оплата</h4>
+                        <p>Заказчик проверяет работу и подтверждает выполнение</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+.timeline {
+    position: relative;
+    padding: 20px 0;
+}
+
+.timeline-item {
+    position: relative;
+    margin-bottom: 40px;
+    padding-left: 50px;
+}
+
+.timeline-badge {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: bold;
+}
+
+.timeline-content {
+    padding: 15px;
+    background: #f8f9fa;
+    border-radius: 5px;
+}
+
+.timeline-content h4 {
+    margin-bottom: 10px;
+    color: #0d6efd;
+}
+
+.timeline::before {
+    content: '';
+    position: absolute;
+    left: 18px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #dee2e6;
+}
+</style>
+{% endblock %} 

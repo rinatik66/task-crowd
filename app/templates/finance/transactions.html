@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+
+{% block title %}История транзакций - Task Crowd{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-3">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Фильтры</h5>
+            </div>
+            <div class="card-body">
+                <form id="filterForm">
+                    <div class="mb-3">
+                        <label for="type" class="form-label">Тип транзакции</label>
+                        <select class="form-select" id="type" name="type">
+                            <option value="">Все</option>
+                            <option value="deposit" {% if request.args.get('type') == 'deposit' %}selected{% endif %}>
+                                Пополнение
+                            </option>
+                            <option value="withdrawal" {% if request.args.get('type') == 'withdrawal' %}selected{% endif %}>
+                                Вывод
+                            </option>
+                            <option value="payment" {% if request.args.get('type') == 'payment' %}selected{% endif %}>
+                                Оплата
+                            </option>
+                            <option value="refund" {% if request.args.get('type') == 'refund' %}selected{% endif %}>
+                                Возврат
+                            </option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="date_from" class="form-label">Дата от</label>
+                        <input type="date" class="form-control" id="date_from" name="date_from" 
+                               value="{{ request.args.get('date_from', '') }}">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="date_to" class="form-label">Дата до</label>
+                        <input type="date" class="form-control" id="date_to" name="date_to" 
+                               value="{{ request.args.get('date_to', '') }}">
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-filter me-2"></i>Применить фильтры
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Статистика</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <h6 class="text-muted mb-2">Текущий баланс</h6>
+                    <h4 class="text-primary">{{ stats.balance|round(2) }} ₽</h4>
+                </div>
+                
+                <div class="mb-3">
+                    <h6 class="text-muted mb-2">Всего пополнено</h6>
+                    <h4 class="text-success">{{ stats.total_deposits|round(2) }} ₽</h4>
+                </div>
+                
+                <div class="mb-3">
+                    <h6 class="text-muted mb-2">Всего выведено</h6>
+                    <h4 class="text-danger">{{ stats.total_withdrawals|round(2) }} ₽</h4>
+                </div>
+                
+                <div class="mb-3">
+                    <h6 class="text-muted mb-2">Заработано</h6>
+                    <h4 class="text-success">{{ stats.total_earned|round(2) }} ₽</h4>
+                </div>
+                
+                <div>
+                    <h6 class="text-muted mb-2">Потрачено</h6>
+                    <h4 class="text-danger">{{ stats.total_spent|round(2) }} ₽</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-9">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">История транзакций</h5>
+            </div>
+            <div class="card-body">
+                {% if transactions.items %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Дата</th>
+                                <th>Тип</th>
+                                <th>Сумма</th>
+                                <th>Статус</th>
+                                <th>Описание</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for transaction in transactions.items %}
+                            <tr>
+                                <td>{{ transaction.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                                <td>
+                                    {% if transaction.type == 'deposit' %}
+                                    <span class="badge bg-success">
+                                        <i class="fas fa-plus-circle me-1"></i>Пополнение
+                                    </span>
+                                    {% elif transaction.type == 'withdrawal' %}
+                                    <span class="badge bg-danger">
+                                        <i class="fas fa-minus-circle me-1"></i>Вывод
+                                    </span>
+                                    {% elif transaction.type == 'payment' %}
+                                    <span class="badge bg-primary">
+                                        <i class="fas fa-credit-card me-1"></i>Оплата
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-warning">
+                                        <i class="fas fa-undo me-1"></i>Возврат
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if transaction.amount > 0 %}
+                                    <span class="text-success">+{{ transaction.amount|round(2) }} ₽</span>
+                                    {% else %}
+                                    <span class="text-danger">{{ transaction.amount|round(2) }} ₽</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if transaction.status == 'pending' %}
+                                    <span class="badge bg-warning">
+                                        <i class="fas fa-clock me-1"></i>В обработке
+                                    </span>
+                                    {% elif transaction.status == 'completed' %}
+                                    <span class="badge bg-success">
+                                        <i class="fas fa-check-circle me-1"></i>Завершено
+                                    </span>
+                                    {% elif transaction.status == 'cancelled' %}
+                                    <span class="badge bg-secondary">
+                                        <i class="fas fa-times-circle me-1"></i>Отменено
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-danger">
+                                        <i class="fas fa-times-circle me-1"></i>Отклонено
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ transaction.description or '' }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <nav aria-label="Page navigation" class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        {% if transactions.has_prev %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('main.transactions', page=transactions.prev_num, **request.args) }}">
+                                <i class="fas fa-chevron-left"></i>
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        {% for page in transactions.iter_pages() %}
+                            {% if page %}
+                                <li class="page-item {% if page == transactions.page %}active{% endif %}">
+                                    <a class="page-link" href="{{ url_for('main.transactions', page=page, **request.args) }}">{{ page }}</a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link">...</span>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if transactions.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('main.transactions', page=transactions.next_num, **request.args) }}">
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% else %}
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    У вас пока нет транзакций
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const filterForm = document.getElementById('filterForm');
+    
+    filterForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(filterForm);
+        const params = new URLSearchParams();
+        
+        for (const [key, value] of formData.entries()) {
+            if (value) {
+                params.append(key, value);
+            }
+        }
+        
+        window.location.href = `${window.location.pathname}?${params.toString()}`;
+    });
+});
+</script>
+{% endblock %} 

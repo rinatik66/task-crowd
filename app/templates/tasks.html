@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}Список задач - Task Crowd{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Фильтры и сортировка</h3>
+            </div>
+            <div class="card-body">
+                <form method="GET" class="row g-3">
+                    <div class="col-md-3">
+                        <label for="status" class="form-label">Статус</label>
+                        <select class="form-select" id="status" name="status">
+                            <option value="">Все</option>
+                            <option value="open" {% if request.args.get('status') == 'open' %}selected{% endif %}>Открытые</option>
+                            <option value="in_progress" {% if request.args.get('status') == 'in_progress' %}selected{% endif %}>В работе</option>
+                            <option value="completed" {% if request.args.get('status') == 'completed' %}selected{% endif %}>Завершенные</option>
+                            <option value="cancelled" {% if request.args.get('status') == 'cancelled' %}selected{% endif %}>Отмененные</option>
+                        </select>
+                    </div>
+                    
+                    <div class="col-md-3">
+                        <label for="category" class="form-label">Категория</label>
+                        <select class="form-select" id="category" name="category">
+                            <option value="">Все</option>
+                            {% for category in categories %}
+                            <option value="{{ category.id }}" {% if request.args.get('category')|int == category.id %}selected{% endif %}>
+                                {{ category.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="col-md-3">
+                        <label for="sort" class="form-label">Сортировка</label>
+                        <select class="form-select" id="sort" name="sort">
+                            <option value="newest" {% if request.args.get('sort') == 'newest' %}selected{% endif %}>Сначала новые</option>
+                            <option value="oldest" {% if request.args.get('sort') == 'oldest' %}selected{% endif %}>Сначала старые</option>
+                            <option value="price_asc" {% if request.args.get('sort') == 'price_asc' %}selected{% endif %}>Цена по возрастанию</option>
+                            <option value="price_desc" {% if request.args.get('sort') == 'price_desc' %}selected{% endif %}>Цена по убыванию</option>
+                        </select>
+                    </div>
+                    
+                    <div class="col-md-3">
+                        <label for="search" class="form-label">Поиск</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="search" name="search" 
+                                   placeholder="Поиск по названию..." value="{{ request.args.get('search', '') }}">
+                            <button class="btn btn-primary" type="submit">
+                                <i class="fas fa-search"></i>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        {% if tasks %}
+            {% for task in tasks %}
+            <div class="card mb-3">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">
+                        <a href="{{ url_for('main.task_detail', task_id=task.id) }}" class="text-decoration-none">
+                            {{ task.title }}
+                        </a>
+                    </h5>
+                    <span class="badge bg-{{ task.status_color }}">{{ task.status_text }}</span>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <p class="card-text">{{ task.description|truncate(200) }}</p>
+                            <div class="mb-2">
+                                <span class="badge bg-secondary me-2">
+                                    <i class="fas fa-tag me-1"></i>{{ task.category.name }}
+                                </span>
+                                <span class="badge bg-info">
+                                    <i class="fas fa-ruble-sign me-1"></i>{{ task.price }}
+                                </span>
+                            </div>
+                            <small class="text-muted">
+                                <i class="fas fa-clock me-1"></i>Создано: {{ task.created_at.strftime('%d.%m.%Y %H:%M') }}
+                            </small>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            {% if current_user.is_authenticated %}
+                                {% if current_user.role == 'worker' and task.status == 'open' %}
+                                <a href="{{ url_for('main.apply_task', task_id=task.id) }}" class="btn btn-success">
+                                    <i class="fas fa-handshake me-1"></i>Откликнуться
+                                </a>
+                                {% elif current_user.role == 'customer' and task.user_id == current_user.id %}
+                                <a href="{{ url_for('main.edit_task', task_id=task.id) }}" class="btn btn-primary">
+                                    <i class="fas fa-edit me-1"></i>Редактировать
+                                </a>
+                                {% endif %}
+                            {% endif %}
+                            <a href="{{ url_for('main.task_detail', task_id=task.id) }}" class="btn btn-outline-primary">
+                                <i class="fas fa-eye me-1"></i>Подробнее
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            
+            {% if pagination %}
+            <nav aria-label="Навигация по страницам">
+                <ul class="pagination justify-content-center">
+                    {% if pagination.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('main.tasks', page=pagination.prev_num, **request.args) }}">
+                            <i class="fas fa-chevron-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    {% for page in pagination.iter_pages() %}
+                        {% if page %}
+                            <li class="page-item {% if page == pagination.page %}active{% endif %}">
+                                <a class="page-link" href="{{ url_for('main.tasks', page=page, **request.args) }}">{{ page }}</a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if pagination.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('main.tasks', page=pagination.next_num, **request.args) }}">
+                            <i class="fas fa-chevron-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        {% else %}
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle me-2"></i>Задачи не найдены. Попробуйте изменить параметры поиска.
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %} 

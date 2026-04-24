@@ -1,0 +1,383 @@
+{% extends "base.html" %}
+
+{% block title %}Управление пользователями - Task Crowd{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-3">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Фильтры</h5>
+            </div>
+            <div class="card-body">
+                <form method="GET" action="{{ url_for('admin.users') }}">
+                    <div class="mb-3">
+                        <label for="role" class="form-label">Роль</label>
+                        <select class="form-select" id="role" name="role">
+                            <option value="">Все</option>
+                            <option value="customer" {% if request.args.get('role') == 'customer' %}selected{% endif %}>
+                                Заказчики
+                            </option>
+                            <option value="worker" {% if request.args.get('role') == 'worker' %}selected{% endif %}>
+                                Исполнители
+                            </option>
+                            <option value="moderator" {% if request.args.get('role') == 'moderator' %}selected{% endif %}>
+                                Модераторы
+                            </option>
+                            <option value="admin" {% if request.args.get('role') == 'admin' %}selected{% endif %}>
+                                Администраторы
+                            </option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="status" class="form-label">Статус</label>
+                        <select class="form-select" id="status" name="status">
+                            <option value="">Все</option>
+                            <option value="active" {% if request.args.get('status') == 'active' %}selected{% endif %}>
+                                Активные
+                            </option>
+                            <option value="blocked" {% if request.args.get('status') == 'blocked' %}selected{% endif %}>
+                                Заблокированные
+                            </option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="search" class="form-label">Поиск</label>
+                        <input type="text" class="form-control" id="search" name="search" 
+                               value="{{ request.args.get('search', '') }}" placeholder="Email или имя">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="date_from" class="form-label">Дата регистрации от</label>
+                        <input type="date" class="form-control" id="date_from" name="date_from" 
+                               value="{{ request.args.get('date_from', '') }}">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="date_to" class="form-label">Дата регистрации до</label>
+                        <input type="date" class="form-control" id="date_to" name="date_to" 
+                               value="{{ request.args.get('date_to', '') }}">
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-filter me-2"></i>Применить фильтры
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Статистика</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <h6 class="text-muted mb-2">Всего пользователей</h6>
+                    <h4 class="text-primary">{{ stats.total_users }}</h4>
+                </div>
+                
+                <div class="mb-3">
+                    <h6 class="text-muted mb-2">Заказчики</h6>
+                    <h4 class="text-info">{{ stats.customers }}</h4>
+                </div>
+                
+                <div class="mb-3">
+                    <h6 class="text-muted mb-2">Исполнители</h6>
+                    <h4 class="text-success">{{ stats.workers }}</h4>
+                </div>
+                
+                <div class="mb-3">
+                    <h6 class="text-muted mb-2">Модераторы</h6>
+                    <h4 class="text-warning">{{ stats.moderators }}</h4>
+                </div>
+                
+                <div>
+                    <h6 class="text-muted mb-2">Администраторы</h6>
+                    <h4 class="text-danger">{{ stats.admins }}</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-9">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Пользователи</h5>
+            </div>
+            <div class="card-body">
+                {% if users %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Email</th>
+                                <th>Имя</th>
+                                <th>Роль</th>
+                                <th>Статус</th>
+                                <th>Дата регистрации</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in users %}
+                            <tr>
+                                <td>{{ user.email }}</td>
+                                <td>{{ user.name or 'Не указано' }}</td>
+                                <td>
+                                    {% if user.role == 'customer' %}
+                                    <span class="badge bg-info">
+                                        <i class="fas fa-user me-1"></i>Заказчик
+                                    </span>
+                                    {% elif user.role == 'worker' %}
+                                    <span class="badge bg-success">
+                                        <i class="fas fa-tools me-1"></i>Исполнитель
+                                    </span>
+                                    {% elif user.role == 'moderator' %}
+                                    <span class="badge bg-warning">
+                                        <i class="fas fa-shield-alt me-1"></i>Модератор
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-danger">
+                                        <i class="fas fa-crown me-1"></i>Администратор
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if user.is_active %}
+                                    <span class="badge bg-success">
+                                        <i class="fas fa-check-circle me-1"></i>Активен
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-danger">
+                                        <i class="fas fa-ban me-1"></i>Заблокирован
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ user.created_at.strftime('%d.%m.%Y') }}</td>
+                                <td>
+                                    <button type="button" class="btn btn-sm btn-outline-primary" 
+                                            data-bs-toggle="modal" data-bs-target="#userModal{{ user.id }}">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    
+                                    <button type="button" class="btn btn-sm btn-outline-warning" 
+                                            data-bs-toggle="modal" data-bs-target="#editModal{{ user.id }}">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    
+                                    {% if user.is_active %}
+                                    <button type="button" class="btn btn-sm btn-outline-danger" 
+                                            data-bs-toggle="modal" data-bs-target="#blockModal{{ user.id }}">
+                                        <i class="fas fa-ban"></i>
+                                    </button>
+                                    {% else %}
+                                    <button type="button" class="btn btn-sm btn-outline-success" 
+                                            data-bs-toggle="modal" data-bs-target="#unblockModal{{ user.id }}">
+                                        <i class="fas fa-check"></i>
+                                    </button>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            
+                            <!-- Модальное окно просмотра -->
+                            <div class="modal fade" id="userModal{{ user.id }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">Профиль пользователя</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <div class="mb-3">
+                                                <h6 class="text-muted">Email</h6>
+                                                <p>{{ user.email }}</p>
+                                            </div>
+                                            
+                                            <div class="mb-3">
+                                                <h6 class="text-muted">Имя</h6>
+                                                <p>{{ user.name or 'Не указано' }}</p>
+                                            </div>
+                                            
+                                            <div class="mb-3">
+                                                <h6 class="text-muted">Роль</h6>
+                                                <p>
+                                                    {% if user.role == 'customer' %}
+                                                    <span class="badge bg-info">Заказчик</span>
+                                                    {% elif user.role == 'worker' %}
+                                                    <span class="badge bg-success">Исполнитель</span>
+                                                    {% elif user.role == 'moderator' %}
+                                                    <span class="badge bg-warning">Модератор</span>
+                                                    {% else %}
+                                                    <span class="badge bg-danger">Администратор</span>
+                                                    {% endif %}
+                                                </p>
+                                            </div>
+                                            
+                                            <div class="mb-3">
+                                                <h6 class="text-muted">Статус</h6>
+                                                <p>
+                                                    {% if user.is_active %}
+                                                    <span class="badge bg-success">Активен</span>
+                                                    {% else %}
+                                                    <span class="badge bg-danger">Заблокирован</span>
+                                                    {% endif %}
+                                                </p>
+                                            </div>
+                                            
+                                            <div class="mb-3">
+                                                <h6 class="text-muted">Дата регистрации</h6>
+                                                <p>{{ user.created_at.strftime('%d.%m.%Y %H:%M') }}</p>
+                                            </div>
+                                            
+                                            {% if user.role == 'worker' %}
+                                            <div class="mb-3">
+                                                <h6 class="text-muted">Статистика исполнителя</h6>
+                                                <p>Выполнено задач: {{ user.completed_tasks_count }}</p>
+                                                <p>Средний рейтинг: {{ user.average_rating|round(1) }}</p>
+                                            </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Модальное окно редактирования -->
+                            <div class="modal fade" id="editModal{{ user.id }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">Редактирование пользователя</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <form method="POST" action="{{ url_for('admin.edit_user', user_id=user.id) }}">
+                                                <div class="mb-3">
+                                                    <label for="name{{ user.id }}" class="form-label">Имя</label>
+                                                    <input type="text" class="form-control" id="name{{ user.id }}" 
+                                                           name="name" value="{{ user.name or '' }}">
+                                                </div>
+                                                
+                                                <div class="mb-3">
+                                                    <label for="role{{ user.id }}" class="form-label">Роль</label>
+                                                    <select class="form-select" id="role{{ user.id }}" name="role">
+                                                        <option value="customer" {% if user.role == 'customer' %}selected{% endif %}>
+                                                            Заказчик
+                                                        </option>
+                                                        <option value="worker" {% if user.role == 'worker' %}selected{% endif %}>
+                                                            Исполнитель
+                                                        </option>
+                                                        <option value="moderator" {% if user.role == 'moderator' %}selected{% endif %}>
+                                                            Модератор
+                                                        </option>
+                                                        <option value="admin" {% if user.role == 'admin' %}selected{% endif %}>
+                                                            Администратор
+                                                        </option>
+                                                    </select>
+                                                </div>
+                                                
+                                                <button type="submit" class="btn btn-warning">
+                                                    <i class="fas fa-save me-2"></i>Сохранить
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Модальное окно блокировки -->
+                            {% if user.is_active %}
+                            <div class="modal fade" id="blockModal{{ user.id }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">Блокировка пользователя</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <p>Вы уверены, что хотите заблокировать пользователя {{ user.email }}?</p>
+                                            <form method="POST" action="{{ url_for('admin.block_user', user_id=user.id) }}">
+                                                <div class="mb-3">
+                                                    <label for="reason{{ user.id }}" class="form-label">Причина блокировки</label>
+                                                    <textarea class="form-control" id="reason{{ user.id }}" name="reason" rows="3" required></textarea>
+                                                </div>
+                                                <button type="submit" class="btn btn-danger">
+                                                    <i class="fas fa-ban me-2"></i>Заблокировать
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
+                            
+                            <!-- Модальное окно разблокировки -->
+                            {% if not user.is_active %}
+                            <div class="modal fade" id="unblockModal{{ user.id }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">Разблокировка пользователя</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <p>Вы уверены, что хотите разблокировать пользователя {{ user.email }}?</p>
+                                            <form method="POST" action="{{ url_for('admin.unblock_user', user_id=user.id) }}">
+                                                <button type="submit" class="btn btn-success">
+                                                    <i class="fas fa-check me-2"></i>Разблокировать
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                {% if pagination.pages > 1 %}
+                <nav aria-label="Навигация по страницам">
+                    <ul class="pagination justify-content-center">
+                        {% if pagination.has_prev %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('admin.users', page=pagination.prev_num, **request.args) }}">
+                                <i class="fas fa-chevron-left"></i>
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        {% for page in pagination.iter_pages() %}
+                            {% if page %}
+                                <li class="page-item {% if page == pagination.page %}active{% endif %}">
+                                    <a class="page-link" href="{{ url_for('admin.users', page=page, **request.args) }}">{{ page }}</a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link">...</span>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if pagination.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('admin.users', page=pagination.next_num, **request.args) }}">
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+                {% else %}
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>Пользователи не найдены
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

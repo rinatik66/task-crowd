@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+
+{% block title %}Управление категориями - Task Crowd{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-3">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Добавить категорию</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('admin.create_category') }}">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Название</label>
+                        <input type="text" class="form-control" id="name" name="name" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Описание</label>
+                        <textarea class="form-control" id="description" name="description" rows="3"></textarea>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="icon" class="form-label">Иконка</label>
+                        <select class="form-select" id="icon" name="icon">
+                            <option value="fa-code">Программирование</option>
+                            <option value="fa-paint-brush">Дизайн</option>
+                            <option value="fa-chart-line">Маркетинг</option>
+                            <option value="fa-file-word">Тексты</option>
+                            <option value="fa-camera">Фото/Видео</option>
+                            <option value="fa-globe">Переводы</option>
+                            <option value="fa-mobile-alt">Мобильные приложения</option>
+                            <option value="fa-server">Системное администрирование</option>
+                            <option value="fa-search">SEO</option>
+                            <option value="fa-comments">Консультации</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="parent_id" class="form-label">Родительская категория</label>
+                        <select class="form-select" id="parent_id" name="parent_id">
+                            <option value="">Нет (основная категория)</option>
+                            {% for category in categories %}
+                                {% if not category.parent_id %}
+                                <option value="{{ category.id }}">{{ category.name }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="order" class="form-label">Порядок сортировки</label>
+                        <input type="number" class="form-control" id="order" name="order" value="0" min="0">
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-plus me-2"></i>Добавить категорию
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Статистика</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <h6 class="text-muted mb-2">Всего категорий</h6>
+                    <h4 class="text-primary">{{ stats.total_categories }}</h4>
+                </div>
+                
+                <div class="mb-3">
+                    <h6 class="text-muted mb-2">Основные категории</h6>
+                    <h4 class="text-info">{{ stats.main_categories }}</h4>
+                </div>
+                
+                <div class="mb-3">
+                    <h6 class="text-muted mb-2">Подкатегории</h6>
+                    <h4 class="text-success">{{ stats.subcategories }}</h4>
+                </div>
+                
+                <div>
+                    <h6 class="text-muted mb-2">Задач в категориях</h6>
+                    <h4 class="text-warning">{{ stats.total_tasks }}</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-9">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Категории</h5>
+            </div>
+            <div class="card-body">
+                {% if categories %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th style="width: 50px">#</th>
+                                <th>Название</th>
+                                <th>Описание</th>
+                                <th>Родительская</th>
+                                <th>Задач</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for category in categories %}
+                            <tr>
+                                <td>{{ category.order }}</td>
+                                <td>
+                                    <i class="fas {{ category.icon }} me-2"></i>
+                                    {{ category.name }}
+                                </td>
+                                <td>{{ category.description or 'Нет описания' }}</td>
+                                <td>
+                                    {% if category.parent %}
+                                    <span class="badge bg-info">
+                                        <i class="fas {{ category.parent.icon }} me-1"></i>
+                                        {{ category.parent.name }}
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-success">Основная</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ category.tasks_count }}</td>
+                                <td>
+                                    <button type="button" class="btn btn-sm btn-outline-warning" 
+                                            data-bs-toggle="modal" data-bs-target="#editModal{{ category.id }}">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    
+                                    <button type="button" class="btn btn-sm btn-outline-danger" 
+                                            data-bs-toggle="modal" data-bs-target="#deleteModal{{ category.id }}">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            
+                            <!-- Модальное окно редактирования -->
+                            <div class="modal fade" id="editModal{{ category.id }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">Редактирование категории</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <form method="POST" action="{{ url_for('admin.edit_category', category_id=category.id) }}">
+                                                <div class="mb-3">
+                                                    <label for="name{{ category.id }}" class="form-label">Название</label>
+                                                    <input type="text" class="form-control" id="name{{ category.id }}" 
+                                                           name="name" value="{{ category.name }}" required>
+                                                </div>
+                                                
+                                                <div class="mb-3">
+                                                    <label for="description{{ category.id }}" class="form-label">Описание</label>
+                                                    <textarea class="form-control" id="description{{ category.id }}" 
+                                                              name="description" rows="3">{{ category.description or '' }}</textarea>
+                                                </div>
+                                                
+                                                <div class="mb-3">
+                                                    <label for="icon{{ category.id }}" class="form-label">Иконка</label>
+                                                    <select class="form-select" id="icon{{ category.id }}" name="icon">
+                                                        <option value="fa-code" {% if category.icon == 'fa-code' %}selected{% endif %}>
+                                                            Программирование
+                                                        </option>
+                                                        <option value="fa-paint-brush" {% if category.icon == 'fa-paint-brush' %}selected{% endif %}>
+                                                            Дизайн
+                                                        </option>
+                                                        <option value="fa-chart-line" {% if category.icon == 'fa-chart-line' %}selected{% endif %}>
+                                                            Маркетинг
+                                                        </option>
+                                                        <option value="fa-file-word" {% if category.icon == 'fa-file-word' %}selected{% endif %}>
+                                                            Тексты
+                                                        </option>
+                                                        <option value="fa-camera" {% if category.icon == 'fa-camera' %}selected{% endif %}>
+                                                            Фото/Видео
+                                                        </option>
+                                                        <option value="fa-globe" {% if category.icon == 'fa-globe' %}selected{% endif %}>
+                                                            Переводы
+                                                        </option>
+                                                        <option value="fa-mobile-alt" {% if category.icon == 'fa-mobile-alt' %}selected{% endif %}>
+                                                            Мобильные приложения
+                                                        </option>
+                                                        <option value="fa-server" {% if category.icon == 'fa-server' %}selected{% endif %}>
+                                                            Системное администрирование
+                                                        </option>
+                                                        <option value="fa-search" {% if category.icon == 'fa-search' %}selected{% endif %}>
+                                                            SEO
+                                                        </option>
+                                                        <option value="fa-comments" {% if category.icon == 'fa-comments' %}selected{% endif %}>
+                                                            Консультации
+                                                        </option>
+                                                    </select>
+                                                </div>
+                                                
+                                                <div class="mb-3">
+                                                    <label for="parent_id{{ category.id }}" class="form-label">Родительская категория</label>
+                                                    <select class="form-select" id="parent_id{{ category.id }}" name="parent_id">
+                                                        <option value="">Нет (основная категория)</option>
+                                                        {% for parent in categories %}
+                                                            {% if not parent.parent_id and parent.id != category.id %}
+                                                            <option value="{{ parent.id }}" {% if category.parent_id == parent.id %}selected{% endif %}>
+                                                                {{ parent.name }}
+                                                            </option>
+                                                            {% endif %}
+                                                        {% endfor %}
+                                                    </select>
+                                                </div>
+                                                
+                                                <div class="mb-3">
+                                                    <label for="order{{ category.id }}" class="form-label">Порядок сортировки</label>
+                                                    <input type="number" class="form-control" id="order{{ category.id }}" 
+                                                           name="order" value="{{ category.order }}" min="0">
+                                                </div>
+                                                
+                                                <button type="submit" class="btn btn-warning">
+                                                    <i class="fas fa-save me-2"></i>Сохранить
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Модальное окно удаления -->
+                            <div class="modal fade" id="deleteModal{{ category.id }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">Удаление категории</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <p>Вы уверены, что хотите удалить категорию "{{ category.name }}"?</p>
+                                            {% if category.tasks_count > 0 %}
+                                            <div class="alert alert-warning">
+                                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                                В этой категории есть задачи. При удалении они будут перемещены в категорию "Без категории".
+                                            </div>
+                                            {% endif %}
+                                            <form method="POST" action="{{ url_for('admin.delete_category', category_id=category.id) }}">
+                                                <button type="submit" class="btn btn-danger">
+                                                    <i class="fas fa-trash me-2"></i>Удалить
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>Категории не найдены
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

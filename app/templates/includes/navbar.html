@@ -1,0 +1,104 @@
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+        <a class="navbar-brand" href="{{ url_for('main.index') }}">
+            <i class="fas fa-tasks me-2"></i>Task Crowd
+        </a>
+        
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav me-auto">
+                <!-- Общие элементы для всех пользователей -->
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('main.index') }}">
+                        <i class="fas fa-home me-1"></i>Главная
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('main.tasks') }}">
+                        <i class="fas fa-list me-1"></i>Задачи
+                    </a>
+                </li>
+                
+                {% if current_user.is_authenticated %}
+                    <!-- Элементы для авторизованных пользователей -->
+                    {% if current_user.role == 'customer' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('main.create_task') }}">
+                                <i class="fas fa-plus-circle me-1"></i>Создать задачу
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('main.my_tasks') }}">
+                                <i class="fas fa-tasks me-1"></i>Мои задачи
+                            </a>
+                        </li>
+                    {% elif current_user.role == 'worker' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('main.available_tasks') }}">
+                                <i class="fas fa-handshake me-1"></i>Доступные задачи
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('main.my_assignments') }}">
+                                <i class="fas fa-clipboard-list me-1"></i>Мои назначения
+                            </a>
+                        </li>
+                    {% elif current_user.role == 'moderator' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('main.moderate_tasks') }}">
+                                <i class="fas fa-gavel me-1"></i>Модерация
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('main.reports') }}">
+                                <i class="fas fa-chart-bar me-1"></i>Отчеты
+                            </a>
+                        </li>
+                    {% endif %}
+                {% endif %}
+            </ul>
+            
+            <ul class="navbar-nav">
+                {% if current_user.is_authenticated %}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user me-1"></i>{{ current_user.email }}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <a class="dropdown-item" href="{{ url_for('main.profile') }}">
+                                    <i class="fas fa-user-cog me-2"></i>Профиль
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="{{ url_for('main.settings') }}">
+                                    <i class="fas fa-cog me-2"></i>Настройки
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <a class="dropdown-item" href="{{ url_for('auth.logout') }}">
+                                    <i class="fas fa-sign-out-alt me-2"></i>Выйти
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('auth.login') }}">
+                            <i class="fas fa-sign-in-alt me-1"></i>Войти
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('auth.register') }}">
+                            <i class="fas fa-user-plus me-1"></i>Регистрация
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+</nav> 
